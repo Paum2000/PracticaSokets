@@ -13,7 +13,15 @@ public class ServidorCentral {
 
     public static void main(String[] args) {
         // TODO:
+        System.out.println("=== SERVIDOR CENTRAL INICIADO ===\n" +
+                "[UDP] Escuchando en puerto "+UDP_PORT+"\n" +
+                "[TCP] Escuchando en puerto "+TCP_PORT+"\n" +
+                "[MULTICAST] Grupo "+MULTICAST_ADDRESS+":"+MULTICAST_PORT+" listo\n");
         // 1. Crear y lanzar UDPReceiverThread
+        UDPReceiverThread udp = new UDPReceiverThread(UDP_PORT, ultimosDatos, MULTICAST_ADDRESS);
+        udp.start();
         // 2. Crear y lanzar TCPServerThread
+        TCPServerThread tcp = new TCPServerThread(UDP_PORT, ultimosDatos);
+        tcp.start();
     }
 }
