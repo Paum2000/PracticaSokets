@@ -18,6 +18,7 @@ public class Sensor {
         this.id = id;
         this.servidor = servidor;
         this.puerto = puerto;
+        this.random = new Random();
     }
 
     private double generarValor() {
