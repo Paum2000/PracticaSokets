@@ -18,10 +18,10 @@ public class ServidorCentral {
                 "[TCP] Escuchando en puerto "+TCP_PORT+"\n" +
                 "[MULTICAST] Grupo "+MULTICAST_ADDRESS+":"+MULTICAST_PORT+" listo\n");
         // 1. Crear y lanzar UDPReceiverThread
-        UDPReceiverThread udp = new UDPReceiverThread(UDP_PORT, ultimosDatos, MULTICAST_ADDRESS);
+        UDPReceiverThread udp = new UDPReceiverThread(UDP_PORT, ultimosDatos, MULTICAST_ADDRESS, MULTICAST_PORT);
         udp.start();
         // 2. Crear y lanzar TCPServerThread
-        TCPServerThread tcp = new TCPServerThread(UDP_PORT, ultimosDatos);
+        TCPServerThread tcp = new TCPServerThread(TCP_PORT, ultimosDatos);
         tcp.start();
     }
 }

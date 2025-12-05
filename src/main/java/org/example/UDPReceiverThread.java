@@ -8,68 +8,86 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class UDPReceiverThread extends Thread {
-    private static int puerto_ms = 65535;
-    private static int puerto;
+    // Usamos esta variable para el puerto de destino del multicast, no como puerto de escucha del ms socket.
+    private static int multicastDestPort;
+    private static int udpListenPort;
     private static ConcurrentHashMap<String, String> datos = null;
-    private static String servidor = "";
-    public UDPReceiverThread(int port,ConcurrentHashMap<String, String> ultimosDatos, String adres) {
-        puerto = port;
+    private static String multicastAddress = "";
+
+    // Constructor actualizado para recibir todos los parámetros
+    public UDPReceiverThread(int udpPort, ConcurrentHashMap<String, String> ultimosDatos, String address, int destMulticastPort) {
+        udpListenPort = udpPort;
         datos = ultimosDatos;
-        servidor = adres;
+        multicastAddress = address;
+        multicastDestPort = destMulticastPort;
     }
+
     @Override
     public void run() {
-        // TODO:
-        // 1. Crear DatagramSocket en puerto UDP_PORT
         DatagramSocket socket = null;
+        MulticastSocket ms = null;
         try {
-            socket = new DatagramSocket(puerto);
-            // 2. Crear MulticastSocket para enviar alertas
-            MulticastSocket ms = new MulticastSocket(puerto_ms);
-            // 3. Obtener InetAddress del grupo multicast
-            InetAddress group = InetAddress.getByName(servidor);
-            // 4. Bucle infinito:
+            socket = new DatagramSocket(udpListenPort);
+            // El MulticastSocket solo se usa para ENVIAR, no necesita puerto de escucha aquí.
+            ms = new MulticastSocket();
+
+            InetAddress group = InetAddress.getByName(multicastAddress);
+            System.out.println("[UDP] Escuchando en puerto " + udpListenPort);
+            System.out.println("[MULTICAST] Grupo " + multicastAddress + ":" + multicastDestPort + " listo para enviar");
+
             while (true){
-                // a. Recibir DatagramPacket
                 byte[] respuesta = new byte[1024];
                 DatagramPacket datagrama = new DatagramPacket(respuesta, respuesta.length);
-                // b. Convertir a String y parsear (split "|")
+
                 socket.receive(datagrama);
-                String mensaje = new String(respuesta).trim();
-                List<String> valores = List.of(mensaje.split("\\|"));
-                // c. Guardar en ultimosDatos
-                datos.put(valores.get(0), valores.get(2));
-                // d. Verificar si hay alerta
-                if(esAlerta(valores.get(0), Double.parseDouble(valores.get(2)))){
-                    // e. Si hay alerta, enviar por multicast
-                    enviarAlerta(ms, group, valores.get(0),valores.get(1), Double.parseDouble(valores.get(2)));
+                String mensaje = new String(respuesta, 0, datagrama.getLength()).trim();
+                // Usamos split con Pipe para que coincida con el formato esperado TIPO|ID|VALOR
+                String[] valores = mensaje.split("\\|");
+
+                if (valores.length == 3) {
+                    String tipo = valores[0];
+                    String id = valores[1];
+                    String valorStr = valores[2];
+
+                    // Clave consistente: TIPO|ID
+                    String key = tipo + "|" + id;
+
+                    datos.put(key, valorStr);
+
+                    try {
+                        double valor = Double.parseDouble(valorStr);
+                        if(esAlerta(tipo, valor)){
+                            // Usamos el puerto de destino correcto
+                            enviarAlerta(ms, group, tipo, id, valor);
+                        }
+                    } catch (NumberFormatException e) {
+                        System.err.println("Error de formato numérico: " + valorStr);
+                    }
+
+                    System.out.println("RECIBIDO " + mensaje + " de " + datagrama.getAddress().getHostAddress());
+                } else {
+                    System.out.println("Formato de mensaje UDP incorrecto: " + mensaje);
                 }
-                // f. Mostrar dato recibido en consola
-                System.out.println("RECIVIDO "+mensaje);
             }
 
-        }catch (SocketException ex) {
-            System.err.println("Error en la creación del DatagramSocket: " + ex.getMessage());
-        }catch (IOException ex) {
-            System.err.println("Error al recibir datagram: " +ex.getMessage());
-            // 4. Cerrar socket en finally
-        }finally {
-            if (socket != null) {
-                socket.close();
-            }
+        } catch (IOException ex) {
+            System.err.println("Error de E/S en UDP/Multicast: " + ex.getMessage());
+        } finally {
+            if (socket != null) socket.close();
+            if (ms != null) ms.close();
         }
-
     }
+
 
     private boolean esAlerta(String tipo, double valor) {
         // TEMPERATURA: 15.0 - 35.0
-        if(tipo.equals("TEMPERATURA") && (15>valor || valor>35)){
+        if(tipo.equals("TEMPERATURA") && (valor>30)){
             return true;
             // PRESION: 980.0 - 1050.0
-        } else if (tipo.equals("PRESION") && (980>valor || valor>1050)) {
+        } else if (tipo.equals("PRESION") && (990>valor || valor> 1040)) {
             return true;
             // HUMEDAD: 30.0 - 90.0
-        } else if (tipo.equals("HUMEDAD") && (980>valor || valor>1050)) {
+        } else if (tipo.equals("HUMEDAD") && (valor>80)) {
             return true;
         }
         return false;
@@ -77,13 +95,15 @@ public class UDPReceiverThread extends Thread {
 
     private void enviarAlerta(MulticastSocket mSocket, InetAddress group, String tipo, String id, double valor) throws IOException {
         // TODO: Enviar mensaje de alerta por multicast
-        // Formato: ALERTA|TIPO|ID|VALOR|TIMESTAMP
+        // Formato esperado por el PanelOperador: TIPO|ID|VALOR|TIMESTAMP
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm:ss");
         String timestamp = LocalTime.now().format(formatter);
-        String message = "ALERTA | " + tipo + " | " + id + " | " + valor+" | "+timestamp;
+        // Ajustamos el formato de salida para que no tenga espacios extra y use '|'
+        String message = tipo + "|" + id + "|" + valor + "|" + timestamp;
 
         byte[] buffer = message.getBytes();
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, group, puerto);
+        // Puerto de destino es multicastDestPort, no udpListenPort
+        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, group, multicastDestPort);
 
         mSocket.send(packet);
     }

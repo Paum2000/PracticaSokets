@@ -29,10 +29,10 @@ public class ConsolaAdmin {
         System.out.println("Conectando a " + servidor + ":" + puerto + "...");
         this.socket = new Socket(servidor, puerto);
         this.in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        this.out = new PrintWriter(socket.getOutputStream(), true); // autoFlush on
+        this.out = new PrintWriter(socket.getOutputStream(), true);
         System.out.println("Conexión establecida.");
 
-        String welcomeMessage = leerRespuesta(); // Read initial server message/prompt
+        String welcomeMessage = leerRespuesta();
         System.out.println("Servidor: " + welcomeMessage);
     }
     public void mostrarMenu() {
