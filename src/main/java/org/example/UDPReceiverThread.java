@@ -8,7 +8,8 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class UDPReceiverThread extends Thread {
-    private static int puerto = 65535;
+    private static int puerto_ms = 65535;
+    private static int puerto;
     private static ConcurrentHashMap<String, String> datos = null;
     private static String servidor = "";
     public UDPReceiverThread(int port,ConcurrentHashMap<String, String> ultimosDatos, String adres) {
@@ -24,7 +25,7 @@ public class UDPReceiverThread extends Thread {
         try {
             socket = new DatagramSocket(puerto);
             // 2. Crear MulticastSocket para enviar alertas
-            MulticastSocket ms = new MulticastSocket(puerto);
+            MulticastSocket ms = new MulticastSocket(puerto_ms);
             // 3. Obtener InetAddress del grupo multicast
             InetAddress group = InetAddress.getByName(servidor);
             // 4. Bucle infinito:

@@ -29,9 +29,8 @@ public class TCPServerThread extends Thread {
                 // b. Crear ClientHandler para manejar la conexión
                 ClientHandler clienteHandler = new ClientHandler(socket , datos);
                 // c. Lanzar ClientHandler en nuevo hilo
+                clienteHandler.start();
             }
-
-
 
         }catch (SocketException ex) {
             System.err.println("Error en la creación del DatagramSocket: " + ex.getMessage());
