@@ -23,7 +23,6 @@ public class ClientHandler extends Thread {
                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true)
         ) {
-            // ... (mensajes de bienvenida, bucle while son los mismos) ...
             out.println("Conexión establecida con el servidor. Comandos: ESTADO | SENSOR <tipo> <id> | SALIR");
             out.println("---FIN---");
 
